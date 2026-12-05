@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>C2V 出课 · 模型能力排名(初排)</title>
+<style>
+/* 手机优先:样式照 C62 TTS 问卷(paid-c62/questionnaire-20261116/web/survey-template.html),J 261117「要发大家快速评测的都应该做成 phone friendly 的」 */
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e0d8;--acc:#1f6feb;--g:#1a7f37;--gbg:#e6f4ea;--r:#c62828;--rbg:#fdecea;--y:#e0a800;--sel:#e8f0fe}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans","PingFang SC","Microsoft YaHei",Arial,sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 120px}
+h1{font-size:22px;margin:4px 0 2px;overflow-wrap:anywhere}
+.sub{color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+.lab{font-weight:600;margin-bottom:8px}
+.intro{white-space:pre-line;overflow-wrap:anywhere;font-size:16px}
+input[type=text],textarea{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-family:inherit}
+textarea{min-height:52px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{flex:1 1 0;min-height:52px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:17px;text-align:center;cursor:pointer;user-select:none;color:var(--ink);font-family:inherit}
+.opt.on{border-color:var(--acc);background:var(--sel);font-weight:700}
+.namecard{background:#fff8d6;border:2.5px solid #f0b400}
+.namecard .lab{font-size:19px}
+.namecard input{border:2px solid #f0b400;font-size:19px;font-weight:600}
+.namecard.empty{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,180,0,.55)}50%{box-shadow:0 0 0 8px rgba(240,180,0,0)}}
+.req{color:var(--r);font-size:22px}
+.item{border-left:7px solid var(--y)}
+.item.g{border-left-color:var(--g)}.item.r{border-left-color:var(--r)}
+.item h2{font-size:19px;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:baseline;overflow-wrap:anywhere}
+.item h2 .st{font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
+.item.g h2 .st{color:var(--g)}.item.r h2 .st{color:var(--r)}
+.desc{color:var(--mute);font-size:14px;margin:0 0 6px;overflow-wrap:anywhere}
+audio{width:100%;margin:6px 0 12px}
+.vote .opt{font-size:19px;font-weight:700}
+.vote .opt.on[data-v=pass]{border-color:var(--g);background:var(--gbg);color:var(--g)}
+.vote .opt.on[data-v=fail]{border-color:var(--r);background:var(--rbg);color:var(--r)}
+.note{margin-top:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:10px 0 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.prog{flex:1;font-size:13px;color:var(--mute)}
+button.go{min-height:52px;padding:0 22px;font-size:18px;font-weight:700;color:#fff;background:var(--acc);border:0;border-radius:12px;font-family:inherit}
+button.go:disabled{background:#9db8e6}
+.err{color:var(--r);font-size:14px;margin-top:6px;display:none}
+.hide{display:none}
+.rank-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.rank-tools button,.restore{min-width:44px;min-height:44px;padding:4px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.rank-tools button:disabled{opacity:.45}
+.rank-tools .handle{touch-action:none;user-select:none;cursor:grab}
+.rank-num{font-weight:700;min-width:2ch;text-align:center}
+.rank-dragging{user-select:none;overscroll-behavior:none}
+.rank-source{opacity:.55}
+.rank-target{outline:3px solid var(--acc);outline-offset:2px}
+#deleted summary{cursor:pointer;min-height:44px;padding:9px 0}
+.deleted-item{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;overflow-wrap:anywhere}
+.restore{flex-shrink:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="h"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="card namecard empty" id="nameCard">
+    <div class="lab">✍️ <span id="nameLab"></span> <span class="req">*</span></div>
+    <input type="text" id="who" autocomplete="name">
+    <div class="err" id="need"></div>
+  </div>
+  <div class="card hide" id="grpCard">
+    <div class="lab" id="grpLab"></div>
+    <div class="opts" id="groups"></div>
+  </div>
+  <div class="card">
+    <div class="intro" id="intro"></div>
+    <div class="legend"><span><i class="dot" style="background:var(--g)"></i><span id="lg0"></span></span><span><i class="dot" style="background:var(--r)"></i><span id="lg1"></span></span><span><i class="dot" style="background:var(--y)"></i><span id="lg2"></span></span></div>
+  </div>
+  <div id="list"></div>
+  <details class="card hide" id="deleted"><summary></summary><div id="deleted-list"></div></details>
+</div>
+<div class="bar"><div class="in">
+  <span class="prog" id="cnt"></span>
+  <button class="go" id="go" disabled></button>
+</div></div>
+<script>
+const DATA = {"page": {"id": "model-rank-c2v", "title": "C2V 出课 · 模型能力排名(初排)", "intro": "按出课能力从强到弱。拖动调名次,删掉不要的;每项可判通过 / 不通过、写评论,最后点提交。标『待测』的是本周同题实测(审画面)还没出成绩的。", "rank": true}, "form": "https://01ai.feishu.cn/share/base/shrcnqr2MJH0FjuNxhGtrpsxvmd", "items": [{"id": "opus55-ccc", "title": "Opus 5.5 · CCC", "desc": "最强,做新风格与 skill 迭代;CCC 周额度紧,留给必须 Opus 的活。依据:W1 样课、ccc 系列出课。", "sha": "b7183bcf7806992e548c24d0f909c8072ca634c8a65b31f58a78dace8bd03214", "audio": ""}, {"id": "fable52-ccc", "title": "Fable 5.2 · CCC", "desc": "与 Opus 5.5 同档,只做 skill 迭代;要 J 点名才用。", "sha": "f2785248176b2118f4de39a699ebf9474b7d6d23a14c1524e5b42168f6ba7489", "audio": ""}, {"id": "gpt62sol-codex", "title": "gpt-6.2-sol · 公司 Codex", "desc": "Codex 最强档,审画面、诊断、复杂脚本默认用它;出课能力未实测(推定)。", "sha": "f9367c39f8407eb462200a0f1704a764089c8943dd3167e12ae265fbf5367641", "audio": ""}, {"id": "dsv41flash-pi", "title": "deepseek-v4.1-flash · TokenHub pi", "desc": "W3 出课主力,不限量、快;出课实测第二。", "sha": "6664a0485c50993c03b56dfc715fea7640d99ddde279834a458f5e1417e618c5", "audio": ""}, {"id": "glm53-pi", "title": "glm-5.3 · TokenHub pi", "desc": "出课实测第三,但慢。", "sha": "4aed765e065255d3999dfce495a2db8d2e846c0245a9b4b14fd9395eb23f9dda", "audio": ""}, {"id": "grok47-pi", "title": "grok-4.7 · TokenHub pi", "desc": "与 gpt-6.1-sol 并列;换轨类长活两次 60 分钟超时。", "sha": "3c159fb85ea67a1a491459f804fa5ac70f95fee50f37e628b252874e0d7dc847", "audio": ""}, {"id": "gpt61sol-codex", "title": "gpt-6.1-sol · 公司 Codex", "desc": "与 grok-4.7 并列。", "sha": "e843a29e0e59bfe948cefc17b911a37f985dc2369b31953c5602593b87cfbd35", "audio": ""}, {"id": "gpt61terra-codex", "title": "gpt-6.1-terra · 公司 Codex", "desc": "实测最低,爱停下来问。", "sha": "70c5130eb1fc384c1b4a336a0afe7def0c8caf52cc092a73b7c9706121e4fb8e", "audio": ""}, {"id": "dsv4pro-pi", "title": "deepseek-v4-pro · TokenHub pi", "desc": "待测(t4263)。", "sha": "dc89af68e4fbb3822fac2ce0389f431ba368268ff86ddbf590fbb880889517a0", "audio": ""}, {"id": "gemini4neon-cursor", "title": "gemini-4-neon-high · Cursor", "desc": "能看图;待测(t4266)。", "sha": "eb0608321315a28fcb304876b3f34913243de4f3a6c037956bcb36c1e7d48755", "audio": ""}, {"id": "opus55-cursor", "title": "Claude Opus 5.5 medium · Cursor", "desc": "12-04 探活只回了 OK,真活未测、背后是否真为 Opus 未证;待测。", "sha": "2ba540d7025a53ac7a73c40fe365e14a77f54879c94bf3bc4a6b91969a4f1293", "audio": ""}, {"id": "sonnet5-cursor", "title": "Claude Sonnet 5 · Cursor", "desc": "探活回 OK;待测。", "sha": "e6fed958d248e0eb4064d3889c4d188fa312796e5b4ab66215e7747fa60f749a", "audio": ""}, {"id": "gpt56sol-cursor", "title": "GPT-5.6 Sol high · Cursor", "desc": "探活回 OK;待测。", "sha": "48a0dbd9205405071ddded9139f78b88bdacb5aac6e62e9b314269362b6b4747", "audio": ""}, {"id": "composer25-cursor", "title": "Composer 2.5 · Cursor", "desc": "Cursor 自家模型,探活最慢(45 s);待测。", "sha": "1b7d1d910d54f5f607d1272f6ab816902d4320e3f6af6a9a584e9966f5e4c788", "audio": ""}]};  // {page:{id,title,intro,ui?,groups?:[{id,label,ui,intro?}]}, form, items:[{id,title,desc,sha,audio,group?}]}
+const UI = {
+  zh:{name:"写上你的名字",need:"先在上面写名字",grp:"选你要评的语言",lg:["绿 = 通过","红 = 不通过","黄 = 还没判"],pass:"👍 通过",fail:"👎 不通过",st:["通过","不通过","还没判"],note:"备注(可不填)",go:"提交",cnt:"已判 {d} / {n}"},
+  kk:{name:"Аты-жөніңізді жазыңыз",need:"Алдымен атыңызды жазыңыз",grp:"Бағалайтын тілді таңдаңыз",lg:["Жасыл = ұнады","Қызыл = ұнамады","Сары = әлі тыңдалмаған"],pass:"👍 Ұнады",fail:"👎 Ұнамады",st:["Ұнады","Ұнамады","Тыңдалмаған"],note:"Пікір (міндетті емес)",go:"Жіберу",cnt:"Бағаланды {d} / {n}"},
+  ru:{name:"Напишите ваше имя",need:"Сначала напишите имя",grp:"Выберите язык для оценки",lg:["Зелёный = нравится","Красный = не нравится","Жёлтый = ещё не оценено"],pass:"👍 Нравится",fail:"👎 Не нравится",st:["Нравится","Не нравится","Не оценено"],note:"Комментарий (необязательно)",go:"Отправить",cnt:"Оценено {d} / {n}"},
+  en:{name:"Write your name",need:"Write your name first",grp:"Choose the language to rate",lg:["Green = like","Red = dislike","Yellow = not rated"],pass:"👍 Like",fail:"👎 Dislike",st:["Like","Dislike","Not rated"],note:"Note (optional)",go:"Submit",cnt:"Rated {d} / {n}"}
+};
+const $ = id => document.getElementById(id);
+const GROUPS = DATA.page.groups || null;
+const KEY = "tl:" + DATA.page.id;
+let st = {};
+try { st = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const qs = new URLSearchParams(location.search);
+let grp = GROUPS ? (GROUPS.find(g => g.id === (qs.get("g") || st.__grp)) || GROUPS[0]).id : null;
+const ui = () => UI[(GROUPS && GROUPS.find(g => g.id === grp).ui) || DATA.page.ui || "zh"] || UI.zh;
+const shown = () => DATA.items.filter(it => !GROUPS || it.group === grp);
+const RANK = DATA.page.rank === true;
+const rankKey = KEY + ":rank";
+let ranking = {};
+try { ranking = JSON.parse(localStorage.getItem(rankKey) || "{}") || {}; } catch (e) {}
+const rankState = () => ranking[grp || ""] || {};
+const ordered = () => {
+  const items = new Map(shown().map(it => [it.id, it]));
+  const result = [];
+  for (const id of rankState().order || []) {
+    if (items.has(id)) { result.push(items.get(id)); items.delete(id); }
+  }
+  return result.concat([...items.values()]);
+};
+const deleted = () => new Set(rankState().del || []);
+const active = () => RANK ? ordered().filter(it => !deleted().has(it.id)) : shown();
+function saveRank(order, del) {
+  ranking[grp || ""] = {order, del: [...del]};
+  try { localStorage.setItem(rankKey, JSON.stringify(ranking)); } catch (e) {}
+}
+function moveRank(from, to) {
+  if (from === to || to < 0 || to >= active().length) return;
+  const ids = active().map(it => it.id);
+  const [id] = ids.splice(from, 1);
+  ids.splice(to, 0, id);
+  const del = deleted();
+  let next = 0;
+  saveRank(ordered().map(it => del.has(it.id) ? it.id : ids[next++]), del);
+  render();
+}
+function toggleDeleted(id, remove) {
+  const del = deleted();
+  if (remove) del.add(id);
+  else del.delete(id);
+  saveRank(ordered().map(it => it.id), del);
+  render();
+}
+function renderDeleted() {
+  const items = ordered().filter(it => deleted().has(it.id));
+  $("deleted").classList.toggle("hide", !items.length);
+  $("deleted").querySelector("summary").textContent = "已删除(" + items.length + ")";
+  $("deleted-list").replaceChildren();
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "deleted-item";
+    const title = document.createElement("span");
+    title.textContent = it.title;
+    const restore = document.createElement("button");
+    restore.className = "restore";
+    restore.textContent = "恢复";
+    restore.onclick = () => toggleDeleted(it.id, false);
+    row.append(title, restore);
+    $("deleted-list").appendChild(row);
+  }
+}
+function rankControls(card, index) {
+  const tools = document.createElement("div");
+  tools.className = "rank-tools";
+  tools.innerHTML = '<button class="handle" aria-label="拖动排序">⠿</button><span class="rank-num"></span><button aria-label="上移">↑</button><button aria-label="下移">↓</button><button>删除</button>';
+  const [handle, up, down, remove] = tools.querySelectorAll("button");
+  tools.querySelector(".rank-num").textContent = index + 1;
+  up.disabled = index === 0;
+  down.disabled = index === active().length - 1;
+  up.onclick = () => moveRank(index, index - 1);
+  down.onclick = () => moveRank(index, index + 1);
+  remove.onclick = () => toggleDeleted(card.dataset.id, true);
+  handle.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    handle.setPointerCapture(event.pointerId);
+    const cards = [...$("list").children];
+    let target = index, y = event.clientY, frame;
+    const update = () => {
+      const edge = 65;
+      const bottom = document.querySelector(".bar").getBoundingClientRect().top;
+      if (y < edge) window.scrollBy(0, -Math.min(22, Math.ceil((edge - y) / 3)));
+      if (y > bottom - edge) window.scrollBy(0, Math.min(22, Math.ceil((y - bottom + edge) / 3)));
+      const matches = cards.findIndex(el => y < el.getBoundingClientRect().bottom);
+      const next = matches < 0 ? cards.length - 1 : matches;
+      cards[target].classList.remove("rank-target");
+      target = next;
+      if (target !== index) cards[target].classList.add("rank-target");
+      frame = requestAnimationFrame(update);
+    };
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      card.classList.remove("rank-source");
+      cards[target].classList.remove("rank-target");
+      document.documentElement.classList.remove("rank-dragging");
+      handle.onpointermove = handle.onpointerup = handle.onlostpointercapture = null;
+    };
+    handle.onpointermove = e => { if (e.pointerId === event.pointerId) y = e.clientY; };
+    handle.onpointerup = e => {
+      if (e.pointerId !== event.pointerId) return;
+      finish();
+      moveRank(index, target);
+    };
+    handle.onlostpointercapture = finish;
+    document.documentElement.classList.add("rank-dragging");
+    card.classList.add("rank-source");
+    frame = requestAnimationFrame(update);
+  };
+  card.prepend(tools);
+}
+
+// 名字:多人评审页(有 groups)必须本人填,不从 ?t= 预填;单人页仍可 ?t= 预填
+$("who").value = GROUPS ? (st.__who || "") : (qs.get("t") || st.__who || "");
+document.title = DATA.page.title;
+$("h").textContent = DATA.page.title;
+function color(it){ const v = st[it.id]; if (!v || v.sha !== it.sha) return "y"; return v.v === "pass" ? "g" : v.v === "fail" ? "r" : "y"; }
+function nameState(){ const ok = !!$("who").value.trim(); $("nameCard").classList.toggle("empty", !ok); return ok; }
+function labels(){
+  const u = ui();
+  document.documentElement.lang = (GROUPS && GROUPS.find(g => g.id === grp).ui) || DATA.page.ui || "zh";
+  $("nameLab").textContent = u.name; $("need").textContent = u.need; $("grpLab").textContent = u.grp; $("go").textContent = u.go;
+  [0,1,2].forEach(i => $("lg" + i).textContent = u.lg[i]);
+  const g = GROUPS && GROUPS.find(x => x.id === grp);
+  $("intro").textContent = (g && g.intro) || DATA.page.intro || "";
+  $("sub").textContent = RANK ? "" : shown().length + " × 🔊";
+  if (GROUPS) {
+    $("grpCard").classList.remove("hide"); $("groups").innerHTML = "";
+    GROUPS.forEach(x => { const b = document.createElement("button"); b.className = "opt" + (x.id === grp ? " on" : ""); b.textContent = x.label;
+      b.onclick = () => { grp = x.id; st.__grp = grp; save(); labels(); render(); }; $("groups").appendChild(b); });
+  }
+}
+function render(){
+  const u = ui(), list = $("list"); list.innerHTML = "";
+  active().forEach((it, i) => {
+    const c = color(it);
+    const v = st[it.id] && st[it.id].sha === it.sha ? st[it.id] : null;
+    const d = document.createElement("div"); d.className = "card item " + c;
+    d.innerHTML = `<h2><span></span><span class="st">${{g:u.st[0], r:u.st[1], y:u.st[2]}[c]}</span></h2>`
+      + (it.desc ? `<div class="desc"></div>` : "")
+      + (it.audio ? `<audio controls preload="none"></audio>` : "")
+      + `<div class="opts vote"><button class="opt ${v && v.v === "pass" ? "on" : ""}" data-v="pass">${u.pass}</button><button class="opt ${v && v.v === "fail" ? "on" : ""}" data-v="fail">${u.fail}</button></div>`
+      + `<textarea class="note" rows="1"></textarea>`;
+    d.dataset.id = it.id;
+    d.querySelector("h2 span").textContent = RANK ? it.title : (i + 1) + ". " + it.title;
+    if (RANK) rankControls(d, i);
+    if (it.desc) d.querySelector(".desc").textContent = it.desc;
+    if (it.audio) d.querySelector("audio").src = it.audio;
+    const ta = d.querySelector("textarea"); ta.placeholder = u.note; ta.value = (st[it.id] && st[it.id].note) || "";
+    ta.onchange = e => { st[it.id] = Object.assign(st[it.id] || {sha: ""}, {note: e.target.value}); save(); };
+    if (RANK) ta.oninput = e => { ta.onchange(e); counts(); };
+    d.querySelectorAll(".vote .opt").forEach(b => b.onclick = () => {
+      const cur = st[it.id];
+      if (cur && cur.sha === it.sha && cur.v === b.dataset.v) {
+        if (RANK && cur.note) st[it.id] = {sha: it.sha, note: cur.note};
+        else delete st[it.id];
+      }
+      else st[it.id] = {v: b.dataset.v, sha: it.sha, note: (cur && cur.note) || ""};
+      save(); paint(d, it); counts();   // 只改这一张卡,不重建列表(重建会打断正在播的音频)
+    });
+    list.appendChild(d);
+  });
+  if (RANK) renderDeleted();
+  counts();
+}
+function paint(d, it){
+  const u = ui(), c = color(it), v = st[it.id];
+  d.className = "card item " + c;
+  d.querySelector("h2 .st").textContent = {g:u.st[0], r:u.st[1], y:u.st[2]}[c];
+  d.querySelectorAll(".vote .opt").forEach(b => b.classList.toggle("on", !!(v && v.sha === it.sha && v.v === b.dataset.v)));
+}
+function counts(){
+  const u = ui(), done = active().filter(it => color(it) !== "y").length;
+  $("cnt").textContent = u.cnt.replace("{d}", done).replace("{n}", active().length);
+  $("go").disabled = RANK ? !shown().length : !done;
+}
+$("who").addEventListener("input", () => { nameState(); $("need").style.display = "none"; });
+function submission() {
+  const r = Object.create(null);
+  const result = {v: RANK ? 2 : 1, page: DATA.page.id};
+  if (RANK) {
+    result.order = active().map(it => it.id);
+    result.del = ordered().filter(it => deleted().has(it.id)).map(it => it.id);
+  }
+  if (GROUPS) result.g = grp;
+  for (const it of shown()) {
+    const v = st[it.id];
+    const vote = color(it);
+    if (RANK || (v && v.sha === it.sha)) {
+      r[it.id] = [vote === "y" ? "" : vote, it.sha.slice(0, 8), (v && v.note) || ""];
+    }
+  }
+  result.r = r;
+  return result;
+}
+$("go").onclick = () => {
+  const who = $("who").value.trim();
+  if (!who) { $("need").style.display = "block"; $("nameCard").scrollIntoView({behavior: "smooth", block: "center"}); $("who").focus(); return; }
+  st.__who = who; save();
+  const p = new URLSearchParams();
+  p.set("prefill_评审人", who);        // 表单预填认题目名;改题目名要同步改这几处
+  p.set("prefill_页面", DATA.page.id);
+  p.set("prefill_判定JSON", JSON.stringify(submission()));
+  if (GROUPS) p.set("prefill_备注", "group=" + grp);
+  location.href = DATA.form + "?" + p.toString();
+};
+nameState(); labels(); render();
+</script>
+</body>
+</html>
